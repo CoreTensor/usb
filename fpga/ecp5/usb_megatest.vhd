@@ -33,7 +33,7 @@
 --   3: Write/Read DCBAAP
 --   4: MSI-X table program + enable
 --   5: CRCR + Doorbell -> DMA -> Event TRB (No-Op)
---   6: USBSTS EINT check
+--   6: IMAN IP poll (interrupt pending)
 --   7: MSI-X AXI write verify
 --   8: ENABLE_SLOT -> event
 --   9: ADDRESS_DEV -> event
@@ -1128,11 +1128,8 @@ begin
                                 end case;
 
                             ---------------------------------------------------
-                            -- Test 9: DIAGNOSTIC — event ring slot scan
-                            -- After arm+doorbell+wait, read DW3[0] (cycle bit
-                            -- byte) of 7 event slots to find where events are.
-                            -- LED6=slot0(0x00C) .. LED0=slot6(0x06C)
-                            -- Shows which event ring slots have been written.
+                            -- Test 9: ADDRESS_DEV -> event
+                            -- Arm Address Device TRB cycle bit, then doorbell
                             ---------------------------------------------------
                             when 9 =>
                                 case to_integer(seq) is
@@ -1476,7 +1473,7 @@ begin
                     -- LED6 (D11): event at 0x040 non-zero
                     -- LED5 (D10): fifo_ever_read
                     -- LED4 (D9):  upp_halt_s
-                    -- LED3:0 (D8:D5): evt_ring_ptr[7:4]
+                    -- LED3:0 (D8:D5): upp_dbg_pc[5:2]
                     -----------------------------------------------------------
                     when ST_DIAG_T11 =>
                         case diag_step is

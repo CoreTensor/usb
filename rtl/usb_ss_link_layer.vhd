@@ -1,7 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 CoreTensor Inc.
 -- SPDX-License-Identifier: CERN-OHL-S-2.0
 --
--- File: usb_ss_link_glue.vhd
+-- File: usb_ss_link_layer.vhd
 -- Standard: VHDL-2008
 -- USB 3.0 link-layer glue between UPP and symbol PHY
 
