@@ -12,14 +12,14 @@ management, while small hardware blocks provide the PHY, link layer, DMA and
 the standard xHCI register set for unmodified OS drivers. The controller is
 exposed as a PCIe function (configuration space, BAR0, MSI-X).
 
-More detail: [docs/architecture.md](docs/architecture.md).
+More detail: [DESIGN.md](DESIGN.md).
 
 ## Blocks
 
 | File | Entity / package | Purpose |
 |---|---|---|
 | `rtl/usb_top.vhd` | `usb_top` | Top level: app core, DMA arbiter + engines, link layer, PHY, xHCI registers, MSI-X; AXI4-Lite slave, two AXI4 masters, PIPE interface |
-| `rtl/usb_app_core.vhd` | `usb_app_core` | USB APP: RV32I microcontroller (8 KB IMEM, 16 KB DMEM initialized at elaboration), event-driven `WAIT_EVT`, custom opcodes for TRB/event/context ops, PHY symbols, link commands, timers |
+| `rtl/usb_app_core.vhd` | `usb_app_core` | USB APP: RV32I microcontroller (16 KB IMEM, 16 KB DMEM initialized at elaboration), event-driven `WAIT_EVT`, custom opcodes for TRB/event/context ops, PHY symbols, link commands, timers |
 | `rtl/usb_app_isa_pkg.vhd`, `usb_app_dmem_pkg.vhd`, `usb_app_ucode_pkg.vhd` | packages | APP custom ISA, DMEM layout/initialization, microcode ROM |
 | `rtl/xhci_axi_lite_slave.vhd` | `xhci_axi_lite_slave` | xHCI 1.1 capability/operational/runtime registers with doorbell BRAM |
 | `rtl/xhci_pkg.vhd` | `xhci_pkg` | xHCI register offsets and TRB constants |
@@ -61,8 +61,8 @@ then `make program-usb-test`.
 19 self-checking testbenches in `tests/vunit/`, one per block plus
 `usb_top`, the DMA arbiter and MSI engine in USB configuration, and the
 PCIe configuration space / MMIO bridge. Skip lists: `tests/skip.mk`.
-`docs/debugging-usb-megatest.md` is the log of the phase 6 FPGA debug
-campaign.
+The FPGA megatest's progress/failure reporting and debugging tips are in
+[DESIGN.md](DESIGN.md#fpga-megatest).
 
 ## Validation status
 
@@ -70,6 +70,8 @@ campaign.
 - FPGA: progressive harnesses run on the ECP5-5G EVN with the mock PIPE
   PHY (no physical USB link).
 - Not silicon-validated; no real USB 3.0 PHY tested.
+
+Known bugs: [BUGS.md](BUGS.md).
 
 ## License
 

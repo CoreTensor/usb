@@ -7,7 +7,7 @@ SPDX-License-Identifier: CERN-OHL-S-2.0
 
 ## Project Overview
 
-usb: xHCI 1.1 USB 3.0 SuperSpeed host controller with a microcode-driven RV32I application processor, link layer, PHY adapter, DMA and PCIe function. See README.md and docs/architecture.md.
+usb: xHCI 1.1 USB 3.0 SuperSpeed host controller with a microcode-driven RV32I application processor, link layer, PHY adapter, DMA and PCIe function. See README.md and DESIGN.md.
 
 **Language constraint:** VHDL-2008 only (Verilog only for ECP5 PLL wrappers).
 
@@ -39,6 +39,8 @@ the bitstream path and its SHA256.
 
 ## Policies
 
+- Known bugs are listed in BUGS.md. Record a bug you find but do not fix
+  there; the commit that fixes a bug deletes its entry.
 - If the test is correct, fix the RTL. Run `make check` before committing.
 - Generic build changes go to rtl-build; shared packages to common.
 - New files carry the SPDX header (copyright CoreTensor Inc.,
