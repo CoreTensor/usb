@@ -12,7 +12,7 @@ management, while small hardware blocks provide the PHY, link layer, DMA and
 the standard xHCI register set for unmodified OS drivers. The controller is
 exposed as a PCIe function (configuration space, BAR0, MSI-X).
 
-More detail: [docs/architecture.md](docs/architecture.md).
+More detail: [DESIGN.md](DESIGN.md).
 
 ## Blocks
 
@@ -61,8 +61,8 @@ then `make program-usb-test`.
 19 self-checking testbenches in `tests/vunit/`, one per block plus
 `usb_top`, the DMA arbiter and MSI engine in USB configuration, and the
 PCIe configuration space / MMIO bridge. Skip lists: `tests/skip.mk`.
-`docs/debugging-usb-megatest.md` is the log of the phase 6 FPGA debug
-campaign.
+The FPGA megatest's progress/failure reporting and debugging tips are in
+[DESIGN.md](DESIGN.md#fpga-megatest).
 
 ## Validation status
 

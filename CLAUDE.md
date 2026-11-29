@@ -7,7 +7,7 @@ SPDX-License-Identifier: CERN-OHL-S-2.0
 
 ## Project Overview
 
-usb: xHCI 1.1 USB 3.0 SuperSpeed host controller with a microcode-driven RV32I application processor, link layer, PHY adapter, DMA and PCIe function. See README.md and docs/architecture.md.
+usb: xHCI 1.1 USB 3.0 SuperSpeed host controller with a microcode-driven RV32I application processor, link layer, PHY adapter, DMA and PCIe function. See README.md and DESIGN.md.
 
 **Language constraint:** VHDL-2008 only (Verilog only for ECP5 PLL wrappers).
 
