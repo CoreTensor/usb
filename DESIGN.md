@@ -28,7 +28,7 @@ An xHCI v1.1 USB 3.0 SuperSpeed host controller using a microcode-driven archite
 ## Block Descriptions
 
 ### usb_top
-Top-level integrator. Wires app core, context RAM, DMA arbiter, DMEM DMA, DMA shovel, link layer, PHY, xHCI registers and MSI-X engine. 16 link timers. Two AXI4 masters: `m_axi` (DMA arbiter: TRB read, event write, DMEM DMA) and `dma_axi` (shovel; 32-bit addresses zero-extended to the 64-bit record). Shovel starts are gated by `cmd_bus_master`. The PCI configuration space is not inside `usb_top`: bus-master and MSI-X enable/mask and the MSI-X table/PBA access ports are top-level inputs, with `pci_xhci_pkg` describing the function for an integrator's `pci_cfg_msix`.
+Top-level integrator. Wires app core, context RAM, DMA arbiter, DMEM DMA, DMA shovel, link layer, PHY, xHCI registers and MSI-X engine. 16 link timers. Two AXI4 masters: `m_axi` (DMA arbiter: TRB read and event write with 32-bit addresses zero-extended, DMEM DMA with 64-bit addresses) and `dma_axi` (shovel; 32-bit addresses zero-extended to the 64-bit record). Shovel starts are gated by `cmd_bus_master`. The PCI configuration space is not inside `usb_top`: bus-master and MSI-X enable/mask and the MSI-X table/PBA access ports are top-level inputs, with `pci_xhci_pkg` describing the function for an integrator's `pci_cfg_msix`.
 
 ### usb_app_core
 USB Application Core. RV32I microcontroller with elaboration-time IMEM (4096 words = 16 KB, from `usb_app_ucode_pkg`) and DMEM (16 KB, from `usb_app_dmem_pkg`) initialization. Event-driven execution via WAIT_EVT (stall until event bitmap matches). Custom opcodes (`usb_app_isa_pkg`):
@@ -47,18 +47,18 @@ DMEM-to-host DMA: thin wrapper around `common`'s `dmem_dma_engine`. Reads from t
 
 ### xhci_axi_lite_slave
 xHCI v1.1 registers (capability at 0x000, operational at 0x080, doorbells at 0x800, runtime at 0x1000):
-- Capability: CAPLENGTH, HCSPARAMS1-3, HCCPARAMS1-2, DBOFF, RTSOFF
-- Operational: USBCMD, USBSTS, PAGESIZE, DNCTRL, CRCR, DCBAAP, CONFIG, PORTSC
+- Capability: CAPLENGTH/HCIVERSION, HCSPARAMS1-3, HCCPARAMS1-2, DBOFF, RTSOFF; Supported Protocol extended capability (USB 3.0) at 0x020
+- Operational: USBCMD, USBSTS, PAGESIZE, DNCTRL, CRCR, DCBAAP, CONFIG, PORTSC, PORTPMSC, PORTLI
 - Runtime: MFINDEX, IMAN, IMOD, ERSTSZ, ERSTBA, ERDP (interrupter 0)
 - Doorbell array (BRAM), decoded to slot/target pulses for the app core
 
 `interrupt_req` is IMAN.IP AND IMAN.IE.
 
 ### usb_dma_engine
-AXI4 burst DMA shovel: takes address + length + direction from the app core and moves data between the USB FIFO and host memory. States: IDLE → COALESCE_WAIT → {START_READ → READ_BURST | START_WRITE → WRITE_BURST → WRITE_RESP} → COMPLETE. Splits at 4 KB boundaries. A write burst whose FIFO stays empty for 0xFFFF cycles is terminated (forced WLAST, zero strobes) and reported as a DMA error.
+AXI4 burst DMA shovel: takes address + length + direction from the app core and moves data between the USB FIFO and host memory. States: IDLE → COALESCE_WAIT → {START_READ → READ_BURST | START_WRITE → WRITE_BURST → WRITE_RESP} → COMPLETE. Splits bursts at 4 KB and 64 KB boundaries. A write burst whose FIFO stays empty for 0xFFFF cycles is terminated (forced WLAST, zero strobes) and reported as a DMA error.
 
 ### usb_ss_link_layer
-Link glue between core and PHY. Priority TX mux: LCMD > TS > HPKT > DPKT > SKP > raw core symbols. Credit tracking (HP/DP). TS1/TS2 RX counting. Header packets carry a CRC-5 (`crc5_header`). RX classifier routes SLC/SHP/SDP/COM/SKP K-symbols to their handlers and passes other symbols to the core.
+Link glue between core and PHY. Priority TX mux: LCMD > TS > HPKT > DPKT > SKP > raw core symbols. Credit tracking (HP/DP). TS1/TS2 RX counting. Header packets carry a CRC-5 (`crc5_header`; TX/RX field layouts disagree, see BUGS.md). RX classifier routes SLC/SHP/SDP/COM/SKP K-symbols to their handlers and passes other symbols to the core.
 
 ### usb_ss_dpkt_framer
 Bidirectional data packet framer: SDP/EDB K-symbol framing and CRC-32 on TX, deframing and CRC check on RX; checks DP credits.
@@ -80,7 +80,7 @@ PIPE interface adapter. TX/RX symbol FIFOs (256 deep by default). 8b10b symbol h
 |--------------|------|-------------|
 | `clk`, `rst` | clock/reset | Single clock domain |
 | `s_axi_in/out` | AXI4-Lite slave | xHCI MMIO registers |
-| `m_axi_out/in` | AXI4 master (64-bit addr) | DMA arbiter: TRB/event/DMEM DMA |
+| `m_axi_out/in` | AXI4 master (64-bit addr record) | DMA arbiter: TRB/event (32-bit, zero-extended) and DMEM DMA |
 | `dma_axi_out/in` | AXI4 master (32-bit addr, zero-extended) | DMA shovel: bulk data |
 | `msi_axi_out/in` | AXI4-Lite master | MSI-X message writes |
 | `cmd_bus_master`, `msix_enable`, `msix_func_mask`, `msix_tbl_*`, `msix_pba_rd_data` | from/to PCI config | Bus master gate, MSI-X control and table access |
@@ -93,7 +93,7 @@ PIPE interface adapter. TX/RX symbol FIFOs (256 deep by default). 8b10b symbol h
 
 ```
 usb_top
-  ├── work.axi4_pkg, axi4lite_pkg, axi_dma_pkg   (common)
+  ├── work.axi4_pkg, axi4lite_pkg, axi_dma_pkg, safe_numeric_pkg   (common)
   ├── work.dma_arbiter, msix_engine             (common)
   ├── work.xhci_pkg          (rtl/xhci_pkg.vhd)
   ├── work.pci_xhci_pkg      (rtl/pci_xhci_pkg.vhd)
@@ -107,10 +107,10 @@ usb_app_core
   └── work.usb_app_ucode_pkg (rtl/usb_app_ucode_pkg.vhd)
 
 usb_dmem_dma
-  └── work.dmem_dma_engine, axi_burst_splitter, axi_dma_pkg   (common)
+  └── work.dmem_dma_engine, axi_dma_pkg   (common; burst splitter disabled)
 
 usb_ss_link_layer, usb_ss_dpkt_framer, usb_ss_phy
-  └── work.usb_ss_pkg, usb_crc_pkg
+  └── work.usb_ss_pkg, safe_numeric_pkg (common)
 ```
 
 Compile order: `sources.mk` (`USB_PCI_PKGS`, `USB_PKGS`, `USB_RTL`, `USB_PCI_RTL`) after `common/sources.mk`.
@@ -139,13 +139,13 @@ make program-usb-test
 
 ### FPGA megatest
 
-`usb_megatest` runs `usb_top` (`CTX_ADDR_WIDTH=10`) against `usb_mock_pipe_phy` and two 4 KB `eth_bram_axi_slave` instances from `common`: the primary BRAM is host memory for TRB/event DMA (event ring, command ring, ERST, input contexts, transfer rings), the secondary is the shovel's data target. 18 tests: boot and LTSSM to U0, capability readback, DCBAAP, MSI-X programming, No-Op through command ring/doorbell/event, USBSTS.EINT, MSI-X write, ENABLE_SLOT, ADDRESS_DEV, CONFIGURE_EP (IN), Bulk IN, CONFIGURE_EP (OUT), Bulk OUT, chained TRBs, DISABLE_SLOT, ERDP/IMAN, IMAN write-to-clear, HCRST.
+`usb_megatest` runs `usb_top` (`CTX_ADDR_WIDTH=10`) against `usb_mock_pipe_phy` and two 4 KB `eth_bram_axi_slave` instances from `common`: the primary BRAM is host memory for TRB/event DMA (event ring, command ring, ERST, input contexts, transfer rings), the secondary is the shovel's data target. 18 tests: boot and LTSSM to U0, capability readback, DCBAAP, MSI-X programming, No-Op through command ring/doorbell/event, IMAN.IP set, MSI-X write, ENABLE_SLOT, ADDRESS_DEV, CONFIGURE_EP (IN), Bulk IN, CONFIGURE_EP (OUT), Bulk OUT, chained TRBs, DISABLE_SLOT, ERDP/IMAN, IMAN write-to-clear, HCRST.
 
 Progress and failure reporting:
 - `test_num` is advanced only when a test's check passes, so a failure or hang leaves the failing test number on LED6:0.
-- A register readback that does not match its expected value enters `ST_FAIL`; mock-PHY state polls and host-memory (BRAM) byte polls time out after 2^24 cycles into `ST_FAIL`; a global 30 s watchdog (at 24 MHz) forces `ST_FAIL` for any other hang.
-- A poll timeout in test 11 (Bulk IN) enters a diagnostic state instead: LED6 = event byte at 0x040 non-zero, LED5 = USB FIFO was read, LED4 = `upp_halt`, LED3:0 = `upp_dbg_pc[5:2]`.
-- The test FSM preloads all rings and contexts through the BRAM direct-access (DA) port. The microcode processes the command ring until a cycle-bit mismatch, so command TRBs are preloaded with C=0 and each test arms exactly one command by writing C=1 through the DA port before ringing doorbell 0.
+- A register readback that does not match its expected value enters `ST_FAIL`; mock-PHY state polls, host-memory (BRAM) byte polls, secondary-BRAM data checks and AXI register-bit polls time out (24-bit poll counter, ~2^24 cycles) into `ST_FAIL`; a global 30 s watchdog (720M cycles at 24 MHz, counted from reset) forces `ST_FAIL` for any other hang.
+- A BRAM-poll timeout in test 11 (Bulk IN) enters a diagnostic state instead: LED6 = byte at 0x040 non-zero (the test plants a 0xAA sentinel there first), LED5 = USB FIFO was read, LED4 = `upp_halt`, LED3:0 = `upp_dbg_pc[5:2]`.
+- The test FSM preloads all rings and contexts through the BRAM direct-access (DA) port. The microcode processes the command ring until a cycle-bit mismatch, so only the No-Op at 0x100 is preloaded with C=1; the other command TRBs are preloaded with C=0 and tests 8-10 each arm one by writing C=1 through the DA port before ringing doorbell 0. Test 12 rewrites the TRB at 0x140 as CONFIGURE_EP (OUT) with C=1 and arms the Link TRB (TC=1); after the wrap, test 15 writes DISABLE_SLOT at 0x100 with C=0.
 
 Debugging tips:
 - In `eth_bram_axi_slave` a DA write takes priority over an AXI write in the same cycle and the AXI byte is dropped; avoid DA writes to host memory while the DUT may be DMA-writing it.

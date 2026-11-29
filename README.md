@@ -19,7 +19,7 @@ More detail: [DESIGN.md](DESIGN.md).
 | File | Entity / package | Purpose |
 |---|---|---|
 | `rtl/usb_top.vhd` | `usb_top` | Top level: app core, DMA arbiter + engines, link layer, PHY, xHCI registers, MSI-X; AXI4-Lite slave, two AXI4 masters, PIPE interface |
-| `rtl/usb_app_core.vhd` | `usb_app_core` | USB APP: RV32I microcontroller (8 KB IMEM, 16 KB DMEM initialized at elaboration), event-driven `WAIT_EVT`, custom opcodes for TRB/event/context ops, PHY symbols, link commands, timers |
+| `rtl/usb_app_core.vhd` | `usb_app_core` | USB APP: RV32I microcontroller (16 KB IMEM, 16 KB DMEM initialized at elaboration), event-driven `WAIT_EVT`, custom opcodes for TRB/event/context ops, PHY symbols, link commands, timers |
 | `rtl/usb_app_isa_pkg.vhd`, `usb_app_dmem_pkg.vhd`, `usb_app_ucode_pkg.vhd` | packages | APP custom ISA, DMEM layout/initialization, microcode ROM |
 | `rtl/xhci_axi_lite_slave.vhd` | `xhci_axi_lite_slave` | xHCI 1.1 capability/operational/runtime registers with doorbell BRAM |
 | `rtl/xhci_pkg.vhd` | `xhci_pkg` | xHCI register offsets and TRB constants |
