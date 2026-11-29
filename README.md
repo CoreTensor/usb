@@ -71,6 +71,8 @@ The FPGA megatest's progress/failure reporting and debugging tips are in
   PHY (no physical USB link).
 - Not silicon-validated; no real USB 3.0 PHY tested.
 
+Known bugs: [BUGS.md](BUGS.md).
+
 ## License
 
 Copyright 2026 CoreTensor Inc.
